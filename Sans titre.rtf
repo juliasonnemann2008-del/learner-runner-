@@ -1,0 +1,564 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2639
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fmodern\fcharset0 Courier;}
+{\colortbl;\red255\green255\blue255;\red0\green0\blue0;}
+{\*\expandedcolortbl;;\cssrgb\c0\c0\c0;}
+\paperw11900\paperh16840\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\deftab720
+\pard\pardeftab720\partightenfactor0
+
+\f0\fs26 \cf0 \expnd0\expndtw0\kerning0
+\outl0\strokewidth0 \strokec2 <!doctype html>\
+<html lang="fr">\
+<head>\
+  <meta charset="utf-8" />\
+  <title>Quiz Runner \'97 FR/EN</title>\
+  <meta name="viewport" content="width=device-width, initial-scale=1" />\
+  <style>\
+    :root \{\
+      --bg: #0b0f18; --panel: #1a1f2e; --border: #40465a; --text: #e5e7eb;\
+      --accent: #2d6cdf; --good: #22c55e; --warn: #f59e0b; --bad: #ef4444;\
+    \}\
+    body \{ margin:0; font-family:system-ui, sans-serif; background:var(--bg); color:var(--text); \}\
+    #ui \{ position:fixed; top:10px; left:10px; right:10px; display:flex; gap:10px; align-items:flex-start; \}\
+    textarea \{ width:42%; height:120px; background:var(--panel); color:var(--text); border:1px solid var(--border); padding:8px; border-radius:8px;\}\
+    button, select, input[type="text"] \{ padding:8px 12px; background:var(--accent); color:#fff; border:none; border-radius:6px; cursor:pointer; \}\
+    button.secondary \{ background:#50566e; \} button.ghost \{ background:transparent; border:1px solid var(--border); color:var(--text); \}\
+    #stats \{ display:grid; grid-template-columns:repeat(3,auto); gap:12px; margin-top:8px; \}\
+    #meta \{ display:flex; gap:8px; margin-top:8px; align-items:center;\}\
+    #questionBox \{ position:fixed; bottom:20px; left:50%; transform:translateX(-50%); width:90%; max-width:860px;\
+      background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:12px; display:none; \}\
+    #questionHeader \{ display:flex; justify-content:space-between; align-items:center; \}\
+    #timerBarWrap \{ height:8px; background:#2a3146; border-radius:6px; overflow:hidden; margin-top:8px; display:none; \}\
+    #timerBar \{ height:100%; width:100%; background:linear-gradient(90deg, #22c55e, #f59e0b, #ef4444); \}\
+    #answers \{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:8px; \}\
+    .answer \{ padding:8px; background:#2a3146; border:1px solid var(--border); border-radius:6px; cursor:pointer; text-align:left; \}\
+    .answer:hover \{ background:#343c57; \}\
+    #shortAnswerWrap \{ display:flex; gap:8px; margin-top:8px; \}\
+    #shortInput \{ flex:1; background:#2a3146; border:1px solid var(--border); border-radius:6px; color:var(--text); \}\
+    canvas \{ display:block; margin:0 auto; background:#0b0f18; border-top:1px solid #222; \}\
+    #banner \{ position:fixed; top:10px; right:10px; background:#20263a; border:1px solid var(--border); border-radius:8px; padding:8px 12px; \}\
+    #modeBar \{ display:flex; gap:8px; margin-top:8px; \}\
+    #leaderboard \{ position:fixed; top:200px; right:10px; background:#20263a; border:1px solid var(--border); border-radius:8px; padding:8px 12px; width:260px; \}\
+    .small \{ font-size:12px; opacity:0.85; \}\
+  </style>\
+</head>\
+<body>\
+  <div id="ui">\
+    <textarea id="lesson" placeholder="Colle un cours pour g\'e9n\'e9rer des questions (optionnel). Paste a lesson to auto-generate questions (optional)."></textarea>\
+    <div>\
+      <div id="modeBar">\
+        <select id="langSelect">\
+          <option value="fr">Fran\'e7ais</option>\
+          <option value="en">English</option>\
+        </select>\
+        <select id="mode">\
+          <option value="solo">Solo</option>\
+          <option value="duel">Multijoueur (duel bot)</option>\
+        </select>\
+        <button id="generate">G\'e9n\'e9rer les questions</button>\
+        <button id="start" class="secondary">Commencer la course</button>\
+        <button id="resetStreak" class="ghost">R\'e9initialiser la s\'e9rie</button>\
+      </div>\
+      <div id="stats">\
+        <div><span data-i="speedLbl">Vitesse</span>: <span id="speed">1.00</span>x</div>\
+        <div><span data-i="scoreLbl">Score</span>: <span id="score">0</span></div>\
+        <div><span data-i="levelLbl">Niveau</span>: <span id="level">1</span></div>\
+      </div>\
+      <div id="meta">\
+        <div><span data-i="runStreakLbl">S\'e9rie de runs</span>: <span id="runStreak">0</span></div>\
+        <div><span data-i="dailyStreakLbl">S\'e9rie quotidienne</span>: <span id="dailyStreak">0</span></div>\
+        <div class="small" id="controlsHint">Contr\'f4les: A/D ou Fl\'e8ches</div>\
+      </div>\
+    </div>\
+  </div>\
+\
+  <div id="banner">Contr\'f4les: A/D ou Fl\'e8ches pour changer de voie</div>\
+\
+  <div id="leaderboard">\
+    <div><strong data-i="lbTitle">Classement (local)</strong></div>\
+    <div class="small" id="lbInfo">Termine un duel pour enregistrer un temps.</div>\
+    <ol id="lbList" class="small"></ol>\
+  </div>\
+\
+  <div id="questionBox">\
+    <div id="questionHeader">\
+      <div id="typeLabel">Question</div>\
+      <div id="timerLabel" class="small"></div>\
+    </div>\
+    <div id="questionText"></div>\
+    <div id="timerBarWrap"><div id="timerBar"></div></div>\
+    <div id="answers"></div>\
+    <div id="shortAnswerWrap" style="display:none;">\
+      <input id="shortInput" type="text" placeholder="Tape ta r\'e9ponse (4\'965 mots) / Type your answer (4\'965 words)"/>\
+      <button id="shortSubmit">Valider</button>\
+    </div>\
+    <div class="small" style="margin-top:6px;" id="tip">Astuce: r\'e9pondez vite pour des bonus. Timer pour d\'e9finitions/formules d\'e8s le niveau 10.</div>\
+  </div>\
+\
+  <canvas id="game" width="540" height="640"></canvas>\
+\
+<script>\
+(() => \{\
+  // Langues\
+  const LANG = \{\
+    fr: \{\
+      controls: 'Contr\'f4les: A/D ou Fl\'e8ches pour changer de voie',\
+      modeSolo: 'Solo', modeDuel: 'Multijoueur (duel bot)',\
+      gen: 'G\'e9n\'e9rer les questions', start: 'Commencer la course', reset: 'R\'e9initialiser la s\'e9rie',\
+      speedLbl: 'Vitesse', scoreLbl: 'Score', levelLbl: 'Niveau',\
+      runStreakLbl: 'S\'e9rie de runs', dailyStreakLbl: 'S\'e9rie quotidienne',\
+      lbTitle: 'Classement (local)', lbHint: 'Termine un duel pour enregistrer un temps.',\
+      tf: 'Vrai/Faux', yn: 'Oui/Non', sa: 'R\'e9ponse courte', def: 'D\'e9finition/Formule',\
+      true: 'Vrai', false: 'Faux', yes: 'Oui', no: 'Non',\
+      correct: 'Bonne r\'e9ponse !', incorrect: 'Mauvaise r\'e9ponse.', timeout: 'Temps \'e9coul\'e9 !',\
+      tip: 'Astuce: r\'e9pondez vite pour des bonus. Timer pour d\'e9finitions/formules d\'e8s le niveau 10.',\
+      dailyBonus: (s, sp) => `Bonus quotidien: +$\{s\} points, +$\{sp.toFixed(2)\}x vitesse`,\
+      levelUp: (l) => `Niveau $\{l\} !`, ouch: 'A\'efe ! Mauvaise voie. -5', botFirst: 'Le bot a ouvert en premier !'\
+    \},\
+    en: \{\
+      controls: 'Controls: A/D or Arrows to change lanes',\
+      modeSolo: 'Solo', modeDuel: 'Multiplayer (bot duel)',\
+      gen: 'Generate questions', start: 'Start run', reset: 'Reset streak',\
+      speedLbl: 'Speed', scoreLbl: 'Score', levelLbl: 'Level',\
+      runStreakLbl: 'Run streak', dailyStreakLbl: 'Daily streak',\
+      lbTitle: 'Leaderboard (local)', lbHint: 'Finish a duel to post your time.',\
+      tf: 'True/False', yn: 'Yes/No', sa: 'Short Answer', def: 'Definition/Formula',\
+      true: 'True', false: 'False', yes: 'Yes', no: 'No',\
+      correct: 'Correct!', incorrect: 'Incorrect.', timeout: 'Time out!',\
+      tip: 'Tip: Answer quickly for bonuses. Timers for definitions/formulas from level 10.',\
+      dailyBonus: (s, sp) => `Daily bonus: +$\{s\} score, +$\{sp.toFixed(2)\}x speed`,\
+      levelUp: (l) => `Level $\{l\}!`, ouch: 'Ouch! Wrong lane. -5', botFirst: 'Bot cleared first!'\
+    \}\
+  \};\
+  let currentLang = 'fr';\
+\
+  // Canvas\
+  const canvas = document.getElementById('game');\
+  const ctx = canvas.getContext('2d');\
+\
+  // UI refs\
+  const speedEl = document.getElementById('speed');\
+  const scoreEl = document.getElementById('score');\
+  const levelEl = document.getElementById('level');\
+  const runStreakEl = document.getElementById('runStreak');\
+  const dailyStreakEl = document.getElementById('dailyStreak');\
+  const qBox = document.getElementById('questionBox');\
+  const qText = document.getElementById('questionText');\
+  const answersEl = document.getElementById('answers');\
+  const shortWrap = document.getElementById('shortAnswerWrap');\
+  const shortInput = document.getElementById('shortInput');\
+  const shortSubmit = document.getElementById('shortSubmit');\
+  const timerLabel = document.getElementById('timerLabel');\
+  const timerBarWrap = document.getElementById('timerBarWrap');\
+  const timerBar = document.getElementById('timerBar');\
+\
+  // Lanes\
+  const lanesX = [130, 270, 410];\
+  const laneWidth = 150;\
+  const player = \{ lane: 1, y: 540, width: 50, height: 50, color: '#4ade80' \};\
+\
+  // State\
+  let speed = 1.0, score = 0, level = 1, runStreak = 0, dailyStreak = 0;\
+  let running = false, lastTime = 0, timeSinceStart = 0;\
+  let obstacles = [], barrierChance = 0.6, questionActive = false, pendingBarrier = null;\
+\
+  // Duel bot\
+  let mode = 'solo', duelInProgress = false, botAnswerTime = null, questionStartTime = null;\
+\
+  // Types\
+  const QUESTION_TYPES = \{ TF: 'TF', YN: 'YN', SA: 'SA', DEF: 'DEF' \};\
+\
+  const defaultBank = \{\
+    TF: [\
+      \{ q_fr: 'Le PIB inclut la valeur des biens et services finaux.', q_en: 'GDP includes the value of final goods and services.', correct: true \},\
+      \{ q_fr: "Le co\'fbt d'opportunit\'e9 est sans importance.", q_en: 'Opportunity cost is irrelevant.', correct: false \},\
+      \{ q_fr: 'La stratification sociale d\'e9crit des couches de statut.', q_en: 'Social stratification refers to status layers in society.', correct: true \},\
+    ],\
+    YN: [\
+      \{ q_fr: "L'inflation est une hausse du niveau g\'e9n\'e9ral des prix.", q_en: 'Inflation is a rise in the general price level.', correct: true \},\
+      \{ q_fr: 'La concurrence parfaite donne du pouvoir de march\'e9 aux firmes.', q_en: 'Perfect competition gives firms market power.', correct: false \},\
+    ],\
+    SA: [\
+      \{ q_fr: 'Cite deux agents de socialisation.', q_en: 'List two agents of socialization.', expectWords: ['famille','\'e9cole','pairs','m\'e9dias','religion','family','school','peers','media','religion'] \},\
+      \{ q_fr: 'Nomme trois structures de march\'e9.', q_en: 'Name three market structures.', expectWords: ['concurrence parfaite','concurrence monopolistique','oligopole','monopole','perfect competition','monopolistic competition','oligopoly','monopoly'] \},\
+    ],\
+    DEF: [\
+      \{ q_fr: "D\'e9finis l'\'e9lasticit\'e9-prix de la demande.", q_en: 'Define price elasticity of demand.', keywords: ['pourcentage','variation','quantit\'e9','prix','\'e9lasticit\'e9','percentage','change','quantity','price','elasticity'] \},\
+      \{ q_fr: "\'c9cris la formule du PIB (d\'e9penses).", q_en: 'Write the formula for GDP (expenditure).', keywords: ['c','i','g','nx'] \}, // C + I + G + NX\
+    ]\
+  \};\
+  let questionBank = JSON.parse(JSON.stringify(defaultBank));\
+\
+  // Inputs\
+  window.addEventListener('keydown', (e) => \{\
+    if (!running || questionActive) return;\
+    if (e.key === 'a' || e.key === 'ArrowLeft') player.lane = Math.max(0, player.lane - 1);\
+    if (e.key === 'd' || e.key === 'ArrowRight') player.lane = Math.min(2, player.lane + 1);\
+  \});\
+  document.getElementById('start').addEventListener('click', () => \{ if (!running) startRun(); \});\
+  document.getElementById('generate').addEventListener('click', () => \{\
+    const text = document.getElementById('lesson').value.trim();\
+    questionBank = generateLevelledBank(text);\
+    flashBanner(currentLang === 'fr' ? 'Banque de questions pr\'eate.' : 'Question bank ready.');\
+  \});\
+  document.getElementById('mode').addEventListener('change', (e) => \{ mode = e.target.value; flashBanner((currentLang==='fr'?'Mode: ':'Mode: ') + (mode==='duel' ? (currentLang==='fr'?'Multijoueur':'Multiplayer') : 'Solo')); \});\
+  document.getElementById('resetStreak').addEventListener('click', () => \{\
+    localStorage.removeItem('qr_lastDate'); localStorage.removeItem('qr_dailyStreak');\
+    updateDailyStreakOnLoad(); flashBanner(currentLang==='fr' ? 'S\'e9rie quotidienne r\'e9initialis\'e9e.' : 'Daily streak reset.');\
+  \});\
+  document.getElementById('langSelect').addEventListener('change', (e) => \{\
+    currentLang = e.target.value;\
+    applyLanguage();\
+    flashBanner(currentLang==='fr' ? 'Langue: Fran\'e7ais' : 'Language: English');\
+  \});\
+  shortSubmit.addEventListener('click', () => \{\
+    if (!questionActive || !pendingBarrier) return;\
+    const ans = (shortInput.value || '').trim().toLowerCase();\
+    const meta = pendingBarrier.question.meta || \{\};\
+    const required = meta.expectWords || meta.keywords || [];\
+    const ok = evaluateShortAnswer(ans, required);\
+    resolveAnswer(ok);\
+  \});\
+\
+  function applyLanguage() \{\
+    // Static labels\
+    document.querySelector('[data-i="speedLbl"]').textContent = currentLang==='fr' ? LANG.fr.speedLbl : LANG.en.speedLbl;\
+    document.querySelector('[data-i="scoreLbl"]').textContent = currentLang==='fr' ? LANG.fr.scoreLbl : LANG.en.scoreLbl;\
+    document.querySelector('[data-i="levelLbl"]').textContent = currentLang==='fr' ? LANG.fr.levelLbl : LANG.en.levelLbl;\
+    document.querySelector('[data-i="runStreakLbl"]').textContent = currentLang==='fr' ? LANG.fr.runStreakLbl : LANG.en.runStreakLbl;\
+    document.querySelector('[data-i="dailyStreakLbl"]').textContent = currentLang==='fr' ? LANG.fr.dailyStreakLbl : LANG.en.dailyStreakLbl;\
+    document.querySelector('[data-i="lbTitle"]').textContent = currentLang==='fr' ? LANG.fr.lbTitle : LANG.en.lbTitle;\
+    document.getElementById('lbInfo').textContent = currentLang==='fr' ? LANG.fr.lbHint : LANG.en.lbHint;\
+    document.getElementById('controlsHint').textContent = currentLang==='fr' ? 'Contr\'f4les: A/D ou Fl\'e8ches' : 'Controls: A/D or Arrows';\
+    document.getElementById('generate').textContent = currentLang==='fr' ? LANG.fr.gen : LANG.en.gen;\
+    document.getElementById('start').textContent = currentLang==='fr' ? LANG.fr.start : LANG.en.start;\
+    document.getElementById('resetStreak').textContent = currentLang==='fr' ? LANG.fr.reset : LANG.en.reset;\
+    document.getElementById('mode').options[0].text = currentLang==='fr' ? LANG.fr.modeSolo : LANG.en.modeSolo;\
+    document.getElementById('mode').options[1].text = currentLang==='fr' ? LANG.fr.modeDuel : LANG.en.modeDuel;\
+    document.getElementById('tip').textContent = currentLang==='fr' ? LANG.fr.tip : LANG.en.tip;\
+    document.getElementById('banner').textContent = currentLang==='fr' ? LANG.fr.controls : LANG.en.controls;\
+  \}\
+\
+  // Run\
+  function startRun() \{\
+    resetGame();\
+    applyDailyStreakBonus();\
+    running = true;\
+    lastTime = performance.now();\
+    duelInProgress = (mode === 'duel');\
+    if (duelInProgress) flashBanner(currentLang==='fr' ? 'Duel lanc\'e9: le plus rapide gagne.' : 'Duel started: fastest wins.');\
+    requestAnimationFrame(loop);\
+  \}\
+  function resetGame() \{\
+    speed = 1.0; score = 0; level = 1; timeSinceStart = 0;\
+    obstacles = []; barrierChance = 0.6; questionActive = false; pendingBarrier = null;\
+    hideQuestion();\
+    runStreak++; saveRunStreak(); updateStats();\
+  \}\
+\
+  // Loop\
+  function loop(t) \{\
+    const dt = (t - lastTime) / 1000; lastTime = t;\
+    if (!running) return;\
+    timeSinceStart += dt;\
+\
+    const nextLevel = 1 + Math.floor(score / 600);\
+    if (nextLevel > level) \{ level = nextLevel; flashBanner((currentLang==='fr'?LANG.fr.levelUp(level):LANG.en.levelUp(level))); \}\
+\
+    const baseAccel = 0.02 + (level * 0.004);\
+    speed += dt * baseAccel;\
+    barrierChance = Math.min(0.75, 0.55 + level * 0.02);\
+\
+    if (Math.random() < (0.012 + level * 0.002) * speed) spawnObstacle();\
+\
+    for (const o of obstacles) o.y += 130 * speed * dt;\
+    obstacles = obstacles.filter(o => o.y <= canvas.height + 60);\
+\
+    if (!questionActive) \{\
+      const hit = obstacles.find(o => Math.abs(o.y - player.y) < 40 && o.lane === player.lane);\
+      if (hit) \{\
+        if (hit.type === 'barrier' && !hit.cleared) pauseForQuestion(hit);\
+        else if (hit.type === 'block') \{\
+          speed = Math.max(0.8, speed - 0.2);\
+          score = Math.max(0, score - 5);\
+          flashBanner(currentLang==='fr' ? LANG.fr.ouch : LANG.en.ouch);\
+          hit.y += 100;\
+        \}\
+      \}\
+    \}\
+\
+    score += Math.floor(10 * dt * speed);\
+    updateStats();\
+    draw();\
+    requestAnimationFrame(loop);\
+  \}\
+\
+  // Obstacles\
+  function spawnObstacle() \{\
+    const lane = Math.floor(Math.random() * 3);\
+    const kind = Math.random() < barrierChance ? 'barrier' : 'block';\
+    const y = -60;\
+    obstacles.push(\{ lane, y, type: kind, width: 80, height: 40, cleared: false, question: kind==='barrier' ? pickQuestionForLevel() : null \});\
+  \}\
+\
+  // Questions by level\
+  function pickQuestionForLevel() \{\
+    if (level <= 2) return wrapTF(pickFrom(questionBank.TF));\
+    else if (level <= 4) return Math.random() < 0.5 ? wrapTF(pickFrom(questionBank.TF)) : wrapYN(pickFrom(questionBank.YN));\
+    else if (level <= 9) return wrapSA(pickFrom(questionBank.SA));\
+    else return wrapDEF(pickFrom(questionBank.DEF));\
+  \}\
+  function pickFrom(arr) \{ if (!arr || arr.length===0) return null; return arr[Math.floor(Math.random()*arr.length)]; \}\
+\
+  function wrapTF(item) \{\
+    const text = currentLang==='fr' ? item.q_fr : item.q_en;\
+    return \{ type: (currentLang==='fr'?LANG.fr.tf:LANG.en.tf), text, choices: [currentLang==='fr'?LANG.fr.true:LANG.en.true, currentLang==='fr'?LANG.fr.false:LANG.en.false], correctIdx: item.correct ? 0 : 1, meta:\{\} \};\
+  \}\
+  function wrapYN(item) \{\
+    const text = currentLang==='fr' ? item.q_fr : item.q_en;\
+    return \{ type: (currentLang==='fr'?LANG.fr.yn:LANG.en.yn), text, choices: [currentLang==='fr'?LANG.fr.yes:LANG.en.yes, currentLang==='fr'?LANG.fr.no:LANG.en.no], correctIdx: item.correct ? 0 : 1, meta:\{\} \};\
+  \}\
+  function wrapSA(item) \{\
+    const text = currentLang==='fr' ? item.q_fr : item.q_en;\
+    return \{ type: (currentLang==='fr'?LANG.fr.sa:LANG.en.sa), text, meta: \{ expectWords: item.expectWords \} \};\
+  \}\
+  function wrapDEF(item) \{\
+    const text = currentLang==='fr' ? item.q_fr : item.q_en;\
+    return \{ type: (currentLang==='fr'?LANG.fr.def:LANG.en.def), text, meta: \{ keywords: item.keywords \} \};\
+  \}\
+\
+  // Question flow\
+  function pauseForQuestion(barrier) \{ pendingBarrier = barrier; questionActive = true; showQuestion(barrier.question); \}\
+\
+  function showQuestion(q) \{\
+    const isDefOrFormula = q.type === (currentLang==='fr'?LANG.fr.def:LANG.en.def);\
+    const timed = isDefOrFormula && level >= 10;\
+\
+    let totalTime = 0;\
+    if (timed) \{\
+      if (level >= 10 && level < 15) totalTime = 30;\
+      else if (level >= 15 && level < 20) totalTime = 20;\
+      else totalTime = 15;\
+    \}\
+\
+    questionStartTime = performance.now();\
+    botAnswerTime = null;\
+    if (mode === 'duel') \{\
+      const botBase = timed ? totalTime * 0.7 : 2.5;\
+      const variance = Math.random() * 0.8;\
+      botAnswerTime = (botBase + variance) * 1000;\
+    \}\
+\
+    qText.textContent = q.text;\
+    document.getElementById('typeLabel').textContent = q.type;\
+    answersEl.innerHTML = '';\
+    shortWrap.style.display = (q.type === (currentLang==='fr'?LANG.fr.sa:LANG.en.sa) || isDefOrFormula) ? 'flex' : 'none';\
+    shortInput.value = '';\
+\
+    if (q.choices && q.choices.length) \{\
+      q.choices.forEach((c, i) => \{\
+        const btn = document.createElement('button');\
+        btn.className = 'answer'; btn.textContent = c;\
+        btn.onclick = () => resolveAnswer(i === q.correctIdx);\
+        answersEl.appendChild(btn);\
+      \});\
+    \}\
+\
+    if (timed) \{\
+      timerLabel.textContent = (currentLang==='fr'?'Chrono: ':'Timer: ') + totalTime + 's';\
+      timerBarWrap.style.display = 'block';\
+      startCountdown(totalTime, () => \{\
+        if (questionActive) \{ flashBanner(currentLang==='fr'?LANG.fr.timeout:LANG.en.timeout); resolveAnswer(false); \}\
+      \});\
+    \} else \{\
+      timerLabel.textContent = ''; timerBarWrap.style.display = 'none';\
+    \}\
+\
+    qBox.style.display = 'block';\
+\
+    if (mode === 'duel' && botAnswerTime != null) \{\
+      setTimeout(() => \{\
+        if (!questionActive) return;\
+        flashBanner(currentLang==='fr' ? LANG.fr.botFirst : LANG.en.botFirst);\
+        applyPenalty();\
+        pendingBarrier.cleared = true;\
+        hideQuestion();\
+      \}, botAnswerTime);\
+    \}\
+  \}\
+\
+  function startCountdown(seconds, onTimeout) \{\
+    const start = performance.now(); const totalMs = seconds * 1000;\
+    function tick(now) \{\
+      if (!questionActive) return;\
+      const elapsed = now - start;\
+      const remain = Math.max(0, totalMs - elapsed);\
+      timerLabel.textContent = (currentLang==='fr'?'Chrono: ':'Timer: ') + Math.ceil(remain / 1000) + 's';\
+      const pct = remain / totalMs; timerBar.style.width = Math.floor(pct * 100) + '%';\
+      if (remain <= 0) onTimeout(); else requestAnimationFrame(tick);\
+    \}\
+    requestAnimationFrame(tick);\
+  \}\
+\
+  function evaluateShortAnswer(ans, requiredWords) \{\
+    if (!requiredWords || requiredWords.length === 0) return ans.length > 0;\
+    const normalized = ans.replace(/[^\\w\\s+\\-]/g,'').toLowerCase();\
+    const answerStr = normalized;\
+    let hits = 0;\
+    for (const req of requiredWords) \{\
+      const r = req.toLowerCase();\
+      if (answerStr.includes(r)) hits++;\
+    \}\
+    return level <= 9 ? hits >= 2 : hits >= 3;\
+  \}\
+\
+  function resolveAnswer(correct) \{\
+    if (!pendingBarrier) return;\
+    const quickBonus = computeQuickBonus();\
+    if (correct) \{\
+      score += 60 + quickBonus; speed += 0.06;\
+      pendingBarrier.cleared = true;\
+      flashBanner((currentLang==='fr'?LANG.fr.correct:LANG.en.correct) + ' +' + (60 + quickBonus));\
+    \} else \{\
+      applyPenalty();\
+    \}\
+    hideQuestion();\
+  \}\
+  function computeQuickBonus() \{\
+    if (!questionStartTime) return 0;\
+    const elapsedMs = performance.now() - questionStartTime;\
+    const bonus = Math.max(0, 50 - Math.floor(elapsedMs / 100));\
+    return Math.min(50, bonus);\
+  \}\
+  function applyPenalty() \{\
+    speed = Math.max(0.7, speed - 0.3);\
+    score = Math.max(0, score - 25);\
+    flashBanner(currentLang==='fr' ? LANG.fr.incorrect : LANG.en.incorrect);\
+    pendingBarrier.y += 12;\
+  \}\
+  function hideQuestion() \{\
+    qBox.style.display = 'none'; timerBarWrap.style.display = 'none';\
+    answersEl.innerHTML = ''; shortWrap.style.display = 'none';\
+    questionActive = false; pendingBarrier = null; questionStartTime = null; botAnswerTime = null;\
+  \}\
+\
+  // Render\
+  function draw() \{\
+    ctx.clearRect(0, 0, canvas.width, canvas.height);\
+    for (let i = 0; i < 3; i++) \{\
+      const themeShade = level < 5 ? '#0f172a' : level < 10 ? '#111827' : '#0b1326';\
+      ctx.fillStyle = i === 1 ? themeShade : '#0e1425';\
+      ctx.fillRect(lanesX[i] - laneWidth/2, 0, laneWidth, canvas.height);\
+      ctx.strokeStyle = '#1f2937'; ctx.setLineDash([10, 10]); ctx.lineWidth = 2;\
+      ctx.beginPath(); ctx.moveTo(lanesX[i], 0); ctx.lineTo(lanesX[i], canvas.height); ctx.stroke(); ctx.setLineDash([]);\
+    \}\
+    ctx.fillStyle = player.color;\
+    ctx.fillRect(lanesX[player.lane] - player.width/2, player.y - player.height/2, player.width, player.height);\
+\
+    for (const o of obstacles) \{\
+      if (o.type === 'barrier') \{\
+        ctx.fillStyle = o.cleared ? '#16a34a' : '#facc15';\
+        ctx.fillRect(lanesX[o.lane] - o.width/2, o.y - o.height/2, o.width, o.height);\
+        ctx.fillStyle = '#111'; ctx.font = '12px system-ui'; ctx.textAlign = 'center';\
+        const label = o.cleared ? 'OPEN' : ((o.question && typeof o.question.type==='string' && (o.question.type.includes('R\'e9ponse') || o.question.type.includes('Answer') || o.question.type.includes('Definition'))) ? 'TYPE' : 'QUIZ');\
+        ctx.fillText(label, lanesX[o.lane], o.y + 4);\
+      \} else \{\
+        ctx.fillStyle = '#ef4444';\
+        ctx.fillRect(lanesX[o.lane] - o.width/2, o.y - o.height/2, o.width, o.height);\
+        ctx.fillStyle = '#fff'; ctx.font = '12px system-ui'; ctx.textAlign = 'center';\
+        ctx.fillText('BLOCK', lanesX[o.lane], o.y + 4);\
+      \}\
+    \}\
+    ctx.fillStyle = '#94a3b8'; ctx.font = '14px system-ui'; ctx.textAlign = 'left';\
+    ctx.fillText((currentLang==='fr'?'Dur\'e9e':'Time') + ': ' + Math.floor(timeSinceStart) + 's', 10, 20);\
+  \}\
+  function updateStats() \{ speedEl.textContent = speed.toFixed(2); scoreEl.textContent = score; levelEl.textContent = level; runStreakEl.textContent = runStreak; \}\
+\
+  let bannerTimeout = null;\
+  function flashBanner(msg) \{\
+    const b = document.getElementById('banner');\
+    b.textContent = msg + ' | ' + (currentLang==='fr'?LANG.fr.controls:LANG.en.controls);\
+    clearTimeout(bannerTimeout);\
+    bannerTimeout = setTimeout(() => \{ b.textContent = (currentLang==='fr'?LANG.fr.controls:LANG.en.controls); \}, 2500);\
+  \}\
+\
+  // Daily streak\
+  function updateDailyStreakOnLoad() \{\
+    const last = localStorage.getItem('qr_lastDate');\
+    const today = new Date(); const todayKey = dateKey(today);\
+    if (!last) \{ localStorage.setItem('qr_lastDate', todayKey); localStorage.setItem('qr_dailyStreak', '1'); \}\
+    else \{\
+      const prev = parseDateKey(last); const diff = dayDiff(prev, today);\
+      let streak = parseInt(localStorage.getItem('qr_dailyStreak') || '0', 10);\
+      if (diff === 0) \{ /* same day */ \}\
+      else if (diff === 1) \{ streak += 1; \}\
+      else if (diff > 1) \{ streak = 1; \}\
+      localStorage.setItem('qr_lastDate', todayKey); localStorage.setItem('qr_dailyStreak', String(streak));\
+    \}\
+    dailyStreak = parseInt(localStorage.getItem('qr_dailyStreak') || '1', 10); dailyStreakEl.textContent = dailyStreak;\
+  \}\
+  function applyDailyStreakBonus() \{\
+    const bonusScore = Math.min(100, dailyStreak * 10);\
+    const bonusSpeed = Math.min(0.3, dailyStreak * 0.02);\
+    score += bonusScore; speed += bonusSpeed;\
+    flashBanner((currentLang==='fr'?LANG.fr.dailyBonus(bonusScore, bonusSpeed):LANG.en.dailyBonus(bonusScore, bonusSpeed)));\
+  \}\
+  function dateKey(d) \{ return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); \}\
+  function parseDateKey(k) \{ const [y,m,day] = k.split('-').map(Number); return new Date(y, m-1, day); \}\
+  function dayDiff(a, b) \{ const ms = 24*60*60*1000; const da = new Date(a.getFullYear(), a.getMonth(), a.getDate()); const db = new Date(b.getFullYear(), b.getMonth(), b.getDate()); return Math.round((db - da) / ms); \}\
+  function saveRunStreak() \{ runStreakEl.textContent = runStreak; \}\
+\
+  // Leaderboard (local)\
+  function postToLeaderboard(timeSec, resultText) \{\
+    const key = 'qr_leaderboard'; const list = JSON.parse(localStorage.getItem(key) || '[]');\
+    list.push(\{ time: timeSec, result: resultText, date: new Date().toISOString() \});\
+    list.sort((a,b) => a.time - b.time);\
+    localStorage.setItem(key, JSON.stringify(list.slice(0, 10))); renderLeaderboard();\
+  \}\
+  function renderLeaderboard() \{\
+    const key = 'qr_leaderboard'; const list = JSON.parse(localStorage.getItem(key) || '[]');\
+    const ul = document.getElementById('lbList'); ul.innerHTML = '';\
+    list.forEach((item, i) => \{ const li = document.createElement('li'); li.textContent = `#$\{i+1\}: $\{item.time.toFixed(2)\}s \'97 $\{item.result\}`; ul.appendChild(li); \});\
+    document.getElementById('lbInfo').textContent = list.length ? (currentLang==='fr'?'Top 10 des duels les plus rapides':'Top 10 fastest duel clears') : (currentLang==='fr'?LANG.fr.lbHint:LANG.en.lbHint);\
+  \}\
+\
+  // Generate levelled bank from lesson text\
+  function generateLevelledBank(text) \{\
+    if (!text) return JSON.parse(JSON.stringify(defaultBank));\
+    const sentences = text.replace(/\\s+/g, ' ').split(/[.!?]\\s+/).map(s => s.trim()).filter(s => s.length > 25 && s.length < 180);\
+\
+    const TF = [], YN = [], SA = [], DEF = [];\
+    sentences.slice(0, 6).forEach(s => \{\
+      const isNeg = /not|no|never|cannot|isn't|aren't|won't|without|pas|ne|aucun|jamais|sans/i.test(s);\
+      TF.push(\{ q_fr: s + ' (Vrai/Faux ?)', q_en: s + ' (True/False?)', correct: !isNeg \});\
+      YN.push(\{ q_fr: 'Est-ce correct: ' + s + ' ?', q_en: 'Is this correct: ' + s + '?', correct: !isNeg \});\
+    \});\
+    sentences.slice(6, 12).forEach(s => \{\
+      const words = s.toLowerCase().split(/\\s+/).map(w => w.replace(/[^\\w-]/g,''));\
+      const long = words.filter(w => w.length >= 5);\
+      const picks = Array.from(new Set(long)).slice(0, 6);\
+      if (picks.length >= 3) SA.push(\{ q_fr: 'Liste des termes cl\'e9s: ' + s, q_en: 'List key terms from: ' + s, expectWords: picks \});\
+    \});\
+    sentences.slice(12, 18).forEach(s => \{\
+      const words = s.toLowerCase().split(/\\s+/).map(w => w.replace(/[^\\w-]/g,''));\
+      const picks = Array.from(new Set(words.filter(w => w.length >= 5))).slice(0, 6);\
+      if (picks.length >= 4) DEF.push(\{ q_fr: 'D\'e9finis ou exprime: ' + words.slice(0,8).join(' '), q_en: 'Define or express: ' + words.slice(0,8).join(' '), keywords: picks \});\
+    \});\
+\
+    return \{\
+      TF: TF.length ? TF : defaultBank.TF,\
+      YN: YN.length ? YN : defaultBank.YN,\
+      SA: SA.length ? SA : defaultBank.SA,\
+      DEF: DEF.length ? DEF : defaultBank.DEF\
+    \};\
+  \}\
+\
+  // Init\
+  updateDailyStreakOnLoad();\
+  renderLeaderboard();\
+  applyLanguage();\
+\})();\
+</script>\
+</body>\
+</html>\
+}
